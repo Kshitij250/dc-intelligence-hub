@@ -1,0 +1,7 @@
+beautifulsoup4
+pandas
+plyer
+requests
+sqlalchemy
+streamlit
+streamlit-autorefresh

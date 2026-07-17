@@ -1,0 +1,24 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# streamlit
+.streamlit/secrets.toml
+
+# vector store / local db artifacts (fixed folder name)
+chroma_store/
+*.sqlite3
+
+# jupyter / anaconda cruft
+.ipynb_checkpoints/
+.virtual_documents/
+anaconda_projects/
+
+# OS/editor cruft
+.DS_Store
+.vscode/

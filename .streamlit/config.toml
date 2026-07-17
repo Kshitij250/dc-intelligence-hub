@@ -1,0 +1,10 @@
+[server]
+maxUploadSize = 50
+maxMessageSize = 100
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[runner]
+fastReruns = true 
