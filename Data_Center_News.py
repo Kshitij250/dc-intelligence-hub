@@ -13,7 +13,17 @@ from datetime import datetime
 from urllib.parse import urlparse
 from streamlit_autorefresh import st_autorefresh
 from Services.auth_service import require_login, logout
-require_login()
+st.set_page_config(page_title="Data Center News Intelligence", layout="wide")
+
+# Register your pages safely for Streamlit Cloud
+login_page = st.Page("pages/Login.py", title="Login", icon="🔑")
+dashboard_page = st.Page("pages/Dashboard.py", title="Dashboard", icon="📊")  # Replace Dashboard.py with your actual dashboard file name inside the pages folder
+
+# Set up navigation
+pg = st.navigation([login_page, dashboard_page], position="hidden")
+
+# Run the app
+pg.run()
 
 if st.session_state.get("dc_bridge"):
     raw_bridge = st.session_state["dc_bridge"]
