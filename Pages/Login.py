@@ -455,7 +455,7 @@ if mode == "signin":
             if user:
                 start_session(user)
                 st.session_state["logged_in"] = True
- st.rerun()
+                st.rerun()
             else:
                 st.error("Invalid username or password. Please try again.")
 
