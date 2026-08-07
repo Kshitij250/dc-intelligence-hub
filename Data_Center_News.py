@@ -16,8 +16,8 @@ from Services.auth_service import require_login, logout
 st.set_page_config(page_title="Data Center News Intelligence", layout="wide")
 
 # Register your pages safely for Streamlit Cloud
-login_page = st.Page("pages/Login.py", title="Login", icon="🔑")
-dashboard_page = st.Page("pages/Dashboard.py", title="Dashboard", icon="📊")  # Replace Dashboard.py with your actual dashboard file name inside the pages folder
+login_page = st.Page("Pages/Login.py", title="Login", icon="🔑")
+dashboard_page = st.Page("Pages/Dashboard.py", title="Dashboard", icon="📊")  # Replace Dashboard.py with your actual dashboard file name inside the pages folder
 
 # Set up navigation
 pg = st.navigation([login_page, dashboard_page], position="hidden")
