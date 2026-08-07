@@ -8,9 +8,26 @@ import threading
 import time
 import re
 import difflib
+import streamlit.components.v1 as components
 from datetime import datetime
 from urllib.parse import urlparse
 from streamlit_autorefresh import st_autorefresh
+from Services.auth_service import require_login, logout
+require_login()
+
+if st.session_state.get("dc_bridge"):
+    raw_bridge = st.session_state["dc_bridge"]
+    del st.session_state["dc_bridge"]
+    try:
+        event = json.loads(raw_bridge)
+    except Exception:
+        event = None
+    if event:
+        action = event.get("action")
+        if action == "go_company_analysis":
+            st.switch_page("pages/Company_Analysis.py")
+        elif action == "logout":
+            logout()
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from Services.article_service import (
@@ -136,8 +153,25 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {overflow
 [data-testid="stMain"] {overflow-y:visible !important;}
 [data-testid="stAppViewContainer"] > .main {overflow:visible !important;}
 .main .block-container {overflow:visible !important;}
+
+/* ── ADD THE NEW RULE HERE ── */
+div[data-testid="stTextInput"]:has(input[placeholder="__DC_BRIDGE__"]) {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
 </style>
 """, unsafe_allow_html=True)
+
+# ──────────────────────────────────────────────────────────
+# LOGOUT BUTTON (floating pill, overlays the top-right corner)
+# ──────────────────────────────────────────────────────────
 
 # ──────────────────────────────────────────────────────────
 # MANUAL REFRESH HANDLER
@@ -421,6 +455,8 @@ body.mobile .sidebar-desktop{display:none}
 .nb-badge{position:absolute;top:3px;right:8px;background:var(--yellow);color:var(--ink);font-size:8px;font-weight:700;min-width:14px;height:14px;border-radius:7px;display:none;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;padding:0 3px}
 .hdr-right{display:flex;align-items:center;gap:12px}
 .live-chip{display:flex;align-items:center;gap:7px;background:rgba(46,92,69,.22);border:1px solid rgba(46,92,69,.45);border-radius:20px;padding:5px 13px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:600;color:#8FCAB0;letter-spacing:.08em}
+.logout-btn{display:flex;align-items:center;gap:6px;background:rgba(139,42,26,.18);border:1px solid rgba(139,42,26,.45);border-radius:20px;padding:6px 13px;font-family:'Inter',sans-serif;font-size:10.5px;font-weight:600;color:#E8A090;cursor:pointer;transition:all .18s}
+.logout-btn:hover{background:rgba(139,42,26,.32);border-color:rgba(139,42,26,.7);color:#FDE8E2}
 .live-dot{width:6px;height:6px;background:#5ABF8A;border-radius:50%;animation:livepulse 1.8s ease infinite}
 @keyframes livepulse{0%,100%{box-shadow:0 0 0 0 rgba(90,191,138,.5)}60%{box-shadow:0 0 0 5px rgba(90,191,138,0)}}
 .hdr-time{font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(255,255,255,.3);text-align:right;line-height:1.7}
@@ -870,9 +906,10 @@ body.desktop .toast{bottom:22px;right:22px}
     <button class="nav-btn" data-view="bookmarks" onclick="switchView('bookmarks',this)">🔖 Saved <span class="nb-badge" id="bk-badge-desk"></span></button>
   </nav>
   <div class="hdr-right">
-    <div class="live-chip"><div class="live-dot"></div>LIVE</div>
-    <div class="hdr-time" id="hdr-clock">—</div>
-  </div>
+  <button class="logout-btn" onclick="doLogout()">🚪 Logout</button>
+  <div class="live-chip"><div class="live-dot"></div>LIVE</div>
+  <div class="hdr-time" id="hdr-clock">—</div>
+</div>
 </header>
 
 <!-- ─── DESKTOP SIGNAL BOARD ─── -->
@@ -904,6 +941,7 @@ body.desktop .toast{bottom:22px;right:22px}
   <div class="mob-header-right">
     <button class="mob-icon-btn" onclick="openSearchFocus()">🔍</button>
     <button class="mob-icon-btn" style="position:relative" onclick="switchMobView('bookmarks')">🔖<span id="bk-badge-mob" style="position:absolute;top:3px;right:3px;width:7px;height:7px;background:var(--yellow);border-radius:50%;display:none;border:1.5px solid var(--ink)"></span></button>
+    <button class="mob-icon-btn" onclick="doLogout()">🚪</button>
     <div class="mob-live-pill"><div class="mob-live-dot"></div>LIVE</div>
   </div>
 </header>
@@ -1203,20 +1241,24 @@ tick();setInterval(tick,1000);
 // than waiting on the 50s cache TTL / 60s autorefresh tick. The query
 // param tells the Python side to clear st.cache_data before the next
 // script run, so the user sees genuinely fresh data, not a cached copy.
-// ─── COMPANY ANALYSIS NAV ───
-// Streamlit multipage apps mount every file in /pages/ as a flat sibling
-// route off the app root (not nested under the current page's path), so
-// this is a plain top-level redirect to /Company_Analysis regardless of
-// which page we're currently on. Same top.location technique as the
-// existing manual-refresh button below, so it works the same way inside
-// the iframe.
-function goToCompanyAnalysis(){
+// ─── COMPANY ANALYSIS NAV (bridge-based, preserves login session) ───
+function sendToDCBridge(data){
   try{
-    const top=window.parent || window;
-    top.location.href = top.location.origin + '/Company_Analysis';
-  }catch(e){
-    window.location.href = '/Company_Analysis';
-  }
+    const pdoc = window.parent.document;
+    const input = pdoc.querySelector('input[placeholder="__DC_BRIDGE__"]');
+    if(!input){ console.error('DC bridge: hidden input not found'); return; }
+    const nativeSetter = Object.getOwnPropertyDescriptor(window.parent.HTMLInputElement.prototype, 'value').set;
+    nativeSetter.call(input, JSON.stringify(data));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', code: 'Enter', keyCode: 13, which: 13 }));
+    input.blur();
+  }catch(e){ console.error('DC bridge error', e); }
+}
+function goToCompanyAnalysis(){
+  sendToDCBridge({action: 'go_company_analysis'});
+}
+function doLogout(){
+  sendToDCBridge({action: 'logout'});
 }
 
 function doRefreshNow(btn){
@@ -1658,4 +1700,5 @@ DASHBOARD_HTML = DASHBOARD_HTML.replace("__INITIAL_VIEW__", json.dumps(INITIAL_V
 DASHBOARD_HTML = DASHBOARD_HTML.replace("__LOGO_HTML__", logo_html)
 DASHBOARD_HTML = DASHBOARD_HTML.replace("__MOB_LOGO__", mob_logo_html)
 
-st.iframe(DASHBOARD_HTML, height="content")
+st.text_input("Bridge", key="dc_bridge", placeholder="__DC_BRIDGE__", label_visibility="collapsed")
+components.html(DASHBOARD_HTML, height=900, scrolling=True)

@@ -1,5 +1,9 @@
+import os
 from sqlalchemy import create_engine
 from urllib.parse import quote_plus
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
 
 DB_USER = "root"
 DB_PASSWORD = quote_plus(os.environ.get("DB_PASSWORD", ""))
