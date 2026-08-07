@@ -454,7 +454,8 @@ if mode == "signin":
             user = verify_login(username, password)
             if user:
                 start_session(user)
-                st.switch_page("Data_Center_News.py")
+                st.session_state["logged_in"] = True
+ st.rerun()
             else:
                 st.error("Invalid username or password. Please try again.")
 
