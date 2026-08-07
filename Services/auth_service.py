@@ -197,7 +197,7 @@ def start_session(user: dict):
 
 def require_login():
     if not is_authenticated():
-        st.switch_page("pages/Login.py")
+        st.switch_page("../pages/Login.py")
         st.stop()
 
 def logout():
