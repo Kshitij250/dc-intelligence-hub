@@ -43,6 +43,14 @@ if "dc_bridge" in st.session_state and st.session_state["dc_bridge"]:
 # 3. Run the active page
 pg.run()
 
+# ──────────────────────────────────────────────────────────
+# PASTE THIS CHECK RIGHT HERE:
+# ──────────────────────────────────────────────────────────
+if st.session_state.get("view_mode") == "news_feed":
+    st.title("Data Center News Feed")
+    # Paste your main article listing or news feed rendering code here!
+    # (For example, your call to display latest articles, metrics, etc.)
+
 # Put your article services path setup below if needed globally
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from Services.article_service import (
