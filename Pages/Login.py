@@ -18,7 +18,8 @@ st.set_page_config(
 # Already logged in? Skip straight to the dashboard.
 # ──────────────────────────────────────────────────────────
 if is_authenticated():
-    st.switch_page("Data_Center_News.py")
+    st.success("You are already logged in!")
+    # Put your main dashboard code or content here, or simply stop rendering the login form
     st.stop()
 
 
