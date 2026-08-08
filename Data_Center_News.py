@@ -12,20 +12,23 @@ import streamlit.components.v1 as components
 from datetime import datetime
 from urllib.parse import urlparse
 from streamlit_autorefresh import st_autorefresh
-from Services.auth_service import require_login, logout
+from Services.auth_service import require_login, logout, is_authenticated
+
 st.set_page_config(page_title="Data Center News Intelligence", layout="wide")
 
-# Register your pages safely for Streamlit Cloud
-login_page = st.Page("Pages/Login.py", title="Login", icon="🔑")
-dashboard_page = st.Page("Pages/Dashboard.py", title="Dashboard", icon="📊")  # Replace Dashboard.py with your actual dashboard file name inside the pages folder
+# 1. Dynamically show Login or Dashboard based on authentication state
+if not is_authenticated():
+    pg = st.navigation([
+        st.Page("Pages/Login.py", title="Login", icon="🔑")
+    ], position="hidden")
+else:
+    pg = st.navigation([
+        st.Page("Pages/Dashboard.py", title="Dashboard", icon="📊"),
+        st.Page("Pages/Company_Analysis.py", title="Company Analysis", icon="📈")
+    ])
 
-# Set up navigation
-pg = st.navigation([login_page, dashboard_page], position="hidden")
-
-# Run the app
-pg.run()
-
-if st.session_state.get("dc_bridge"):
+# 2. Handle JS bridge events BEFORE running the page manager if needed
+if "dc_bridge" in st.session_state and st.session_state["dc_bridge"]:
     raw_bridge = st.session_state["dc_bridge"]
     del st.session_state["dc_bridge"]
     try:
@@ -34,11 +37,14 @@ if st.session_state.get("dc_bridge"):
         event = None
     if event:
         action = event.get("action")
-        if action == "go_company_analysis":
-            st.switch_page("pages/Company_Analysis.py")
-        elif action == "logout":
+        if action == "logout":
             logout()
+            st.rerun()
 
+# 3. Run the active page
+pg.run()
+
+# Put your article services path setup below if needed globally
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from Services.article_service import (
     get_latest_articles, get_trending_companies,
@@ -65,7 +71,6 @@ def get_logo_base64():
         except Exception:
             continue
     return ""
-
 LOGO_B64 = get_logo_base64()
 
 # ──────────────────────────────────────────────────────────
