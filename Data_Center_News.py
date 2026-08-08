@@ -23,7 +23,6 @@ if not is_authenticated():
     ], position="hidden")
 else:
     pg = st.navigation([
-        st.Page("Pages/Dashboard.py", title="Dashboard", icon="📊"),
         st.Page("Pages/Company_Analysis.py", title="Company Analysis", icon="📈")
     ])
 
