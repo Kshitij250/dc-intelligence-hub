@@ -186,7 +186,8 @@ if st.session_state.get("ca_bridge"):
             if requested_view not in ("news", "analytics", "bookmarks"):
                 requested_view = "news"
             st.session_state["requested_view"] = requested_view
-            st.switch_page("Data_Center_News.py")
+            st.session_state["view_mode"] = "news_feed"
+            st.rerun()
 
         elif action == "analyze":
             name = (event_data.get("name") or "").strip()
