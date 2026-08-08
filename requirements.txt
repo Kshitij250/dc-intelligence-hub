@@ -11,3 +11,4 @@ markdown
 chromadb
 tiktoken
 playwright
+plyer
