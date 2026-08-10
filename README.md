@@ -23,7 +23,7 @@ AI-powered data center industry intelligence platform. Combines a real-time news
 | Frontend | Streamlit + custom HTML/CSS/JS dashboard (rendered via `st.iframe`) |
 | Backend / scraping | Python, BeautifulSoup4, Requests |
 | Data | MySQL (via SQLAlchemy) |
-| RAG / AI insights | ChromaDB (vector store) + LLM API *(fill in: OpenAI / Anthropic / etc.)* |
+| RAG / AI insights | ChromaDB (vector store) + LLM API *(Groq)* |
 | News APIs | NewsData.io |
 | Scheduling | Background daemon thread, 30-min scrape cycles |
 | Notifications | `plyer` |
